@@ -1,0 +1,217 @@
+{
+  "info": {
+    "name": "GamesLibrary",
+    "description": "Schnittstellentests für das GamesLibrary-Backend (Auftrag 6.1, Modul 450). Environment «lokal» mit {{baseUrl}} wählen.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Liste aller Spiele",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 200\", () => {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Antwort ist eine nicht leere Liste\", () => {",
+              "    pm.expect(pm.response.json()).to.be.an(\"array\").that.is.not.empty;",
+              "});",
+              "",
+              "pm.test(\"Antwortzeit unter 500 ms\", () => {",
+              "    pm.expect(pm.response.responseTime).to.be.below(500);",
+              "});",
+              "",
+              "// Zusatz: id des ersten Spiels für den Request «Spiel nach ID» merken",
+              "pm.collectionVariables.set(\"gameId\", pm.response.json()[0].id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/games",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "games"]
+        }
+      }
+    },
+    {
+      "name": "Spiel nach ID",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 200\", () => {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const schema = {",
+              "    type: \"object\",",
+              "    required: [\"id\", \"title\", \"releaseDate\"],",
+              "    properties: {",
+              "        id: { type: \"number\" },",
+              "        title: { type: \"string\", minLength: 1 },",
+              "        releaseDate: { type: \"string\" }",
+              "    }",
+              "};",
+              "",
+              "pm.test(\"Antwort passt zum Schema (id, title, releaseDate)\", () => {",
+              "    pm.response.to.have.jsonSchema(schema);",
+              "});",
+              "",
+              "pm.test(\"geliefertes Spiel hat die angefragte id\", () => {",
+              "    pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get(\"gameId\")));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/games/{{gameId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "games", "{{gameId}}"]
+        }
+      }
+    },
+    {
+      "name": "Suche mit Treffer",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 200\", () => {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"genau ein Treffer\", () => {",
+              "    pm.expect(pm.response.json()).to.be.an(\"array\").with.lengthOf(1);",
+              "});",
+              "",
+              "pm.test(\"Treffer enthält den Suchbegriff im Titel\", () => {",
+              "    pm.expect(pm.response.json()[0].title.toLowerCase()).to.include(\"witcher 3\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/games/search?title=witcher 3",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "games", "search"],
+          "query": [{ "key": "title", "value": "witcher 3" }]
+        }
+      }
+    },
+    {
+      "name": "Suche ohne Treffer",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 200\", () => {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"leere Liste\", () => {",
+              "    pm.expect(pm.response.json()).to.be.an(\"array\").that.is.empty;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/games/search?title=gibtesnicht123",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "games", "search"],
+          "query": [{ "key": "title", "value": "gibtesnicht123" }]
+        }
+      }
+    },
+    {
+      "name": "Unbekannte ID",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 404 bei unbekannter ID\", () => {",
+              "    pm.response.to.have.status(404);",
+              "});",
+              "",
+              "pm.test(\"Meldung nennt die gesuchte ID\", () => {",
+              "    pm.expect(pm.response.json().message).to.include(\"999999\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/games/999999",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "games", "999999"]
+        }
+      }
+    },
+    {
+      "name": "Ungültiger POST",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 400 bei leerem Titel und Datum in der Zukunft\", () => {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test(\"Meldung nennt den Titel\", () => {",
+              "    pm.expect(pm.response.json().details).to.have.property(\"title\");",
+              "});",
+              "",
+              "pm.test(\"Meldung nennt das Erscheinungsdatum\", () => {",
+              "    pm.expect(pm.response.json().details).to.have.property(\"releaseDate\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{ \"title\": \"\", \"releaseDate\": \"2999-01-01\" }",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/games",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "games"]
+        }
+      }
+    }
+  ],
+  "variable": [
+    { "key": "gameId", "value": "1" }
+  ]
+}
